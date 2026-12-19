@@ -11,12 +11,15 @@ app.use(express.json());
 const client = new MongoClient(process.env.MONGODB_URI);
 let db;
 
-async function start() {
-  await client.connect();
-  db = client.db('skillswap');
-  app.listen(process.env.PORT || 3000, () =>
-    console.log('SkillSwap MongoDB API on port', process.env.PORT || 3000));
+// Lazy cached connection: works both as a long-running server (local/Render)
+// and as a Vercel serverless function (connects on first request, reuses after).
+let connecting;
+async function ensureDb() {
+  if (db) return db;
+  if (!connecting) connecting = client.connect().then(() => { db = client.db('skillswap'); return db; });
+  return connecting;
 }
+app.use((req, res, next) => { ensureDb().then(() => next()).catch(next); });
 const wrap = fn => (req, res) => fn(req, res).catch(e => res.status(500).json({ error: e.message }));
 
 // ---- READ endpoints (APEX MongoDB View page consumes these) ----
@@ -90,4 +93,8 @@ app.post('/api/users', wrap(async (req, res) => {
   res.status(201).json(doc);
 }));
 
-start();
+if (require.main === module) {
+  ensureDb().then(() => app.listen(process.env.PORT || 3000, () =>
+    console.log('SkillSwap MongoDB API on port', process.env.PORT || 3000)));
+}
+module.exports = app;
