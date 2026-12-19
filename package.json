@@ -1,0 +1,1 @@
+{"dependencies":{"dotenv":"^16.4.5","express":"^4.19.2","mongodb":"^6.8.0"},"description":"SkillSwap REST API over MongoDB — connects the Oracle APEX frontend to the converted MongoDB data","main":"server.js","name":"skillswap-mongodb-api","scripts":{"start":"node server.js"},"version":"1.0.0"}
